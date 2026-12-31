@@ -1,0 +1,38 @@
+name: Build and verify vortex2d
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure the CPU build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVORTEX2D_WARNINGS_AS_ERRORS=ON
+      - name: Build the solver, examples and tests
+        run: cmake --build build --parallel 2
+      - name: Run unit tests, stability cases and Poisson refinement
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: Run the cylinder example
+        run: ./build/vortex2d_cylinder_flow
+
+  viewer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenGL, X11 and GLAD build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl-dev xorg-dev python3-jinja2
+      - name: Configure the X11 viewer
+        run: >-
+          cmake -S . -B build-gl -DCMAKE_BUILD_TYPE=Release
+          -DVORTEX2D_BUILD_VIEWER=ON -DVORTEX2D_BUILD_TESTS=OFF
+          -DGLFW_BUILD_WAYLAND=OFF -DPython_EXECUTABLE=/usr/bin/python3
+      - name: Compile and link the viewer without opening a window
+        run: cmake --build build-gl --target vortex2d_viewer --parallel 2

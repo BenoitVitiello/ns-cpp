@@ -1,0 +1,17 @@
+build/
+manual-build/
+outputs/
+*.ppm
+*.pgm
+*.png
+*.jpg
+*.jpeg
+
+.DS_Store
+imgui.ini
+build-*/
+.venv/
+__pycache__/
+!docs/flow.png
+flow.csv
+benchmark.csv
